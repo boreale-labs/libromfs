@@ -1,46 +1,75 @@
-# libromfs
+<div align="center">
 
-libromfs is an easy way to bundle files, resources and entire directory structures directly into any C++ application and access them through a simple interface. 
+<img src=".github/readme/banner.png" alt="libromfs" width="100%">
 
-The main advantage of this library is that you no longer need to ship your application with a resources folder that contains data that is not intended to be modified anyways. Simply bundle it all into a single, standalone executable.
+### libromfs — Embed your resources in the binary, on every console
 
-## Usage
+**resources · CMake · generator · C++20**
 
-libromfs depends on CMake for code generation.
+[![Build](https://github.com/boreale-labs/libromfs/actions/workflows/build.yml/badge.svg)](https://github.com/boreale-labs/libromfs/actions/workflows/build.yml)
+[![status: internal fork](https://img.shields.io/badge/status-internal%20fork-orange)](README.md)
+[![license: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-```cmake
-# Set the project name this romfs is being used for
-set(LIBROMFS_PROJECT_NAME ${PROJECT_NAME})
+</div>
 
-# Set the location of our romfs folder
-set(LIBROMFS_RESOURCE_LOCATION "${CMAKE_SOURCE_DIR}/romfs")
+---
 
+This is a **fork of [libromfs](https://github.com/WerWolv/libromfs)** by WerWolv,
+a small library that embeds static resources into a C++ binary with CMake. The
+`aurore` branch is where [Aurore](https://github.com/boreale-labs/Aurore), the
+Switch-like interface library of
+[Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme), takes it as a
+submodule instead of carrying a copy.
 
-# Include libromfs
-add_subdirectory(libromfs)
+## 🔧 What differs from upstream
 
-# Link libromfs into our application
-target_link_libraries(my_application PUBLIC ${LIBROMFS_LIBRARY})
-```
+The `aurore` branch starts from upstream commit `c8e0549` (2023) and adds what
+Aurore's consoles and old toolchains need:
 
-Now, you can place all your files and folders into the `./romfs` folder next to your `CMakeLists.txt` file. 
-All files in this folder will now be packed into the `.rodata` section of a static library which then can be linked to your main application.
+- **A prebuilt generator**: `LIBROMFS_PREBUILT_GENERATOR` points at a
+  `libromfs-generator` built for the host once. It takes the project name and the
+  resource folder as arguments, so one binary serves every app, including
+  cross-compiled ones (Switch, 3DS, Vita, PS4, Android, webOS).
+- **Optional Boost.Filesystem**: `USE_BOOST_FILESYSTEM` for toolchains without
+  `std::filesystem`.
+- **`nonstd::span`**: a bundled span for compilers without `std::span`.
 
-To access the files in the `./romfs` directory structure now, simply use `romfs::get` to get back an object containing functions to access the file's data.
-The interface is comparable to regular C File I/O, `romfs::get()` is the counterpart to `fopen()` and the data access functions inside of the object are counterparts to `fread()`.
+Upstream has moved on since (`#embed`, zlib compression, tests). Taking those
+changes is tracked in the Boréale plans; this fork stays on the 2023 base until it
+does.
 
-```cpp
-/* Include libromfs header */
-#include <romfs/romfs.hpp>
+## 📖 Documentation
 
-#include <cstdio>
+The upstream README, which documents the CMake variables and the API, is kept in
+[`docs/upstream-readme.md`](docs/upstream-readme.md). Mind the differences above.
 
-int main() {
-  /* Get file relative to the romfs folder */
-  auto my_file = romfs::get("path/to/my/file.txt"); 
-  
-  /* Print size and content of file */
-  std::printf("File Size: %zu bytes\n", my_file.size());
-  std::printf("File content: %s\n", my_file.data());
-}
-```
+## 🤝 Contributing
+
+Pull requests go to the `aurore` branch and are squashed. Bugs in this fork go to
+this repository's issues; bugs that also exist in upstream go to the
+[libromfs tracker](https://github.com/WerWolv/libromfs/issues).
+
+## 🧭 How it's made
+
+[![Human-led, AI-assisted](https://raw.githubusercontent.com/boreale-labs/boreale/main/branding/badge-ai.svg)](https://boreale.dev/how/?utm_source=github&utm_medium=readme)
+
+The fork is maintained by [JigSawFr](https://github.com/JigSawFr), a full-stack
+engineer who has shipped production software for years, with AI coding
+assistants as part of the toolbox.
+
+- **I decide**: what is taken from upstream, and what ships.
+- **AI helps write**: adapting patches, docs and tests.
+- **I review everything**: every change is read, built and tested before it
+  reaches `aurore`.
+
+The original libromfs code is the work of WerWolv and its contributors; nothing
+here calls an AI service.
+
+## 📜 License and credits
+
+**MIT**, unchanged from libromfs: see [`LICENSE`](LICENSE). libromfs is the work of
+WerWolv and its contributors; this fork keeps their copyright and credits. Part of
+[Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) with
+[PlayGuard](https://github.com/boreale-labs/PlayGuard),
+[PlayShelf](https://github.com/boreale-labs/PlayShelf) and
+[Aurore](https://github.com/boreale-labs/Aurore).

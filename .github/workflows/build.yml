@@ -1,0 +1,72 @@
+name: build
+
+# Builds the library and the generator on Linux with GCC and Clang, once with the generator
+# built from source and once with it prebuilt and passed as LIBROMFS_PREBUILT_GENERATOR
+# (the way Aurore builds for consoles).
+on:
+  pull_request:
+  push:
+    branches: [ aurore ]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: build-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  build:
+    name: ${{ matrix.cc }} (${{ matrix.mode }})
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    strategy:
+      fail-fast: false
+      matrix:
+        cc: [ gcc, clang ]
+        mode: [ in-tree-generator, prebuilt-generator ]
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Write a small project that embeds a resource
+        run: |
+          mkdir -p /tmp/t/res /tmp/t/src
+          echo "hello" > /tmp/t/res/hello.txt
+          cat > /tmp/t/src/main.cpp <<'CPP'
+          #include <romfs/romfs.hpp>
+          #include <cstdio>
+          int main() {
+              auto &r = romfs::get("hello.txt");
+              std::printf("%zu\n", r.size());
+              return r.size() == 6 ? 0 : 1;
+          }
+          CPP
+          cat > /tmp/t/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.16)
+          project(t CXX)
+          set(CMAKE_CXX_STANDARD 20)
+          set(LIBROMFS_PROJECT_NAME t)
+          set(LIBROMFS_RESOURCE_LOCATION ${CMAKE_SOURCE_DIR}/res)
+          if (PREBUILT)
+              set(LIBROMFS_PREBUILT_GENERATOR ${PREBUILT})
+          endif ()
+          add_subdirectory(${LIBROMFS_DIR} libromfs)
+          add_executable(t src/main.cpp)
+          target_link_libraries(t PRIVATE ${LIBROMFS_LIBRARY})
+          CMAKE
+      - name: Build the generator once (prebuilt mode)
+        if: matrix.mode == 'prebuilt-generator'
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}
+        run: |
+          cmake -S generator -B /tmp/gen && cmake --build /tmp/gen
+          echo "PREBUILT=/tmp/gen/libromfs-generator" >> "$GITHUB_ENV"
+      - name: Configure, build and run
+        env:
+          CC: ${{ matrix.cc }}
+          CXX: ${{ matrix.cc == 'gcc' && 'g++' || 'clang++' }}
+        run: |
+          cmake -S /tmp/t -B /tmp/t/build -DLIBROMFS_DIR="$PWD" ${PREBUILT:+-DPREBUILT=$PREBUILT}
+          cmake --build /tmp/t/build
+          /tmp/t/build/t
