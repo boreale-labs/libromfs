@@ -4,7 +4,7 @@
 
 ### libromfs — Embed your resources in the binary, on every console
 
-**resources · CMake · generator · C++20**
+**resources · CMake · generator · C++23**
 
 [![Build](https://github.com/boreale-labs/libromfs/actions/workflows/build.yml/badge.svg)](https://github.com/boreale-labs/libromfs/actions/workflows/build.yml)
 [![status: internal fork](https://img.shields.io/badge/status-internal%20fork-orange)](README.md)
@@ -24,7 +24,7 @@ submodule instead of carrying a copy.
 ## 🔧 What differs from upstream
 
 The `aurore` branch starts from upstream commit `c8e0549` (2023) and adds what
-Aurore's consoles and old toolchains need:
+Aurore's consoles need:
 
 - **A prebuilt generator**: `LIBROMFS_PREBUILT_GENERATOR` points at a
   `libromfs-generator` built for the host once. It takes the project name and the
@@ -32,7 +32,10 @@ Aurore's consoles and old toolchains need:
   cross-compiled ones (Switch, 3DS, Vita, PS4, Android, webOS).
 - **Optional Boost.Filesystem**: `USE_BOOST_FILESYSTEM` for toolchains without
   `std::filesystem`.
-- **`nonstd::span`**: a bundled span for compilers without `std::span`.
+- **Loose files first** (development): when `AURORE_RESOURCES_DIR` names a folder laid
+  out like the resources folder, a file found there is used instead of the embedded
+  one, so XML, images or translations change without a rebuild.
+- **C++23**, like Aurore: `std::span` and `<filesystem>` from the standard library.
 
 Upstream has moved on since (`#embed`, zlib compression, tests). Taking those
 changes is tracked in the Boréale plans; this fork stays on the 2023 base until it

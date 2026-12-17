@@ -2,11 +2,10 @@
 
 #include <cstdint>
 #include <cstddef>
-#include <string>
-#include <vector>
-#if __cplusplus > 202002L
 #include <span>
-#endif
+#include <string>
+#include <string_view>
+#include <vector>
 #ifdef USE_BOOST_FILESYSTEM
 #include <boost/filesystem.hpp>
 namespace fs = boost::filesystem;
@@ -14,7 +13,6 @@ namespace fs = boost::filesystem;
 #include <filesystem>
 namespace fs = std::filesystem;
 #endif
-#include "nonstd/span.hpp"
 
 #define ROMFS_CONCAT_IMPL(x, y) x##y
 #define ROMFS_CONCAT(x, y) ROMFS_CONCAT_IMPL(x, y)
@@ -26,7 +24,7 @@ namespace romfs {
     class Resource {
     public:
         constexpr Resource() : m_content() {}
-        explicit constexpr Resource(const nonstd::span<std::byte> &content) : m_content(content) {}
+        explicit constexpr Resource(const std::span<std::byte> &content) : m_content(content) {}
 
         [[nodiscard]]
         constexpr const std::byte* data() const {
@@ -43,18 +41,13 @@ namespace romfs {
             return { reinterpret_cast<const char*>(this->data()), this->size() + 1 };
         }
 
-//        [[nodiscard]]
-//        std::u8string_view u8string() const {
-//            return { reinterpret_cast<const char8_t *>(this->data()), this->size() + 1 };
-//        }
-
         [[nodiscard]]
         constexpr bool valid() const {
             return !this->m_content.empty() && this->m_content.data() != nullptr;
         }
 
     private:
-        const nonstd::span<const std::byte> m_content;
+        const std::span<const std::byte> m_content;
     };
 
     namespace impl {

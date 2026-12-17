@@ -44,7 +44,7 @@ jobs:
           cat > /tmp/t/CMakeLists.txt <<'CMAKE'
           cmake_minimum_required(VERSION 3.16)
           project(t CXX)
-          set(CMAKE_CXX_STANDARD 20)
+          set(CMAKE_CXX_STANDARD 23)
           set(LIBROMFS_PROJECT_NAME t)
           set(LIBROMFS_RESOURCE_LOCATION ${CMAKE_SOURCE_DIR}/res)
           if (PREBUILT)
