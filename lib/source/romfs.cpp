@@ -63,7 +63,7 @@ namespace {
         // for Resource::string()
         content.push_back('\0');
         std::string &stored = store.contents.emplace(path, std::move(content)).first->second;
-        auto bytes = nonstd::span<std::byte>(reinterpret_cast<std::byte *>(stored.data()), stored.size() - 1);
+        auto bytes = std::span<std::byte>(reinterpret_cast<std::byte *>(stored.data()), stored.size() - 1);
         return &store.resources.emplace(path, romfs::Resource(bytes)).first->second;
     }
 
