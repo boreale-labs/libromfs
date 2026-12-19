@@ -39,6 +39,28 @@ namespace {
         return root.empty() ? nullptr : &root;
     }
 
+    // The overlay only reads files inside its folder: a path that resolves
+    // elsewhere (absolute, through '..', or through a symlink) is refused.
+    // Returns the resolved file, or an empty path when it is not inside.
+    fs::path insideOverlay(const fs::path &root, const fs::path &path) {
+#ifdef USE_BOOST_FILESYSTEM
+        using error_code = boost::system::error_code;
+#else
+        using error_code = std::error_code;
+#endif
+        error_code error;
+        const fs::path base = fs::weakly_canonical(root, error);
+        if (error)
+            return {};
+        const fs::path file = fs::weakly_canonical(root / path, error);
+        if (error)
+            return {};
+        const fs::path relative = file.lexically_relative(base);
+        if (relative.empty() || *relative.begin() == "..")
+            return {};
+        return file;
+    }
+
     const romfs::Resource *overlayGet(const fs::path &path) {
         const fs::path *root = overlayRoot();
         if (root == nullptr)
@@ -51,7 +73,10 @@ namespace {
         if (cached != store.resources.end())
             return &cached->second;
 
-        std::ifstream file((*root / path).string(), std::ios::binary);
+        const fs::path file_path = insideOverlay(*root, path);
+        if (file_path.empty())
+            return nullptr;
+        std::ifstream file(file_path.string(), std::ios::binary);
         if (!file)
             return nullptr;
         std::string content((std::istreambuf_iterator<char>(file)), std::istreambuf_iterator<char>());
@@ -78,6 +103,8 @@ namespace {
         using error_code = std::error_code;
 #endif
         error_code error;
+        if (insideOverlay(*root, parent).empty())
+            return;
         const fs::path dir = *root / parent;
         if (!fs::is_directory(dir, error))
             return;
