@@ -34,7 +34,9 @@ Aurore's consoles need:
   `std::filesystem`.
 - **Loose files first** (development): when `AURORE_RESOURCES_DIR` names a folder laid
   out like the resources folder, a file found there is used instead of the embedded
-  one, so XML, images or translations change without a rebuild.
+  one, so XML, images or translations change without a rebuild. Only files inside
+  that folder are read: a path leaving it (absolute, `..`, or a symlink out) is
+  refused and the embedded copy is used.
 - **C++23**, like Aurore: `std::span` and `<filesystem>` from the standard library.
 
 Upstream has moved on since (`#embed`, zlib compression, tests). Taking those
