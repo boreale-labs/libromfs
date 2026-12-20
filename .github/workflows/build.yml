@@ -70,3 +70,60 @@ jobs:
           cmake -S /tmp/t -B /tmp/t/build -DLIBROMFS_DIR="$PWD" ${PREBUILT:+-DPREBUILT=$PREBUILT}
           cmake --build /tmp/t/build
           /tmp/t/build/t
+
+  switch2:
+    # Cross-compiled for the Switch 2 with libounce, as Aurore does for the
+    # consoles: the generator is built for the host first and passed as
+    # LIBROMFS_PREBUILT_GENERATOR. Compile only (the program is not run), not required.
+    name: Switch 2 (libounce)
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    continue-on-error: true
+    container:
+      image: devkitpro/devkita64:20260219@sha256:1fc388c3a0d34bd2045a6dadcb1020e069d5f876a187fd705de14b4440c00282
+    env:
+      OUNCE_DEVKIT_COMMIT: 707bcc9f2ce4042bd34eff03b6d3f7eb2670aa2b
+    steps:
+      - uses: actions/checkout@fbc6f3992d24b796d5a048ff273f7fcc4a7b6c09 # v5.1.0
+      - name: Install ounce-devkit (libounce)
+        # install.sh checks the repository's signing key. devkitPro's server
+        # sometimes answers 403 to CI runners: retry
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends ca-certificates curl cmake make
+          curl -fsSL -o /tmp/install.sh \
+            "https://raw.githubusercontent.com/ouncebrew/ounce-devkit/${OUNCE_DEVKIT_COMMIT}/install.sh"
+          for i in 1 2 3 4 5; do
+            sh /tmp/install.sh && break
+            [ "$i" = 5 ] && exit 1
+            sleep $((i * 20))
+          done
+          dkp-pacman -Q libounce devkitA64
+      - name: Build the generator for the host
+        run: |
+          cmake -S generator -B /tmp/gen && cmake --build /tmp/gen
+          echo "PREBUILT=/tmp/gen/libromfs-generator" >> "$GITHUB_ENV"
+      - name: Write a small project that embeds a resource
+        run: |
+          mkdir -p /tmp/t/res /tmp/t/src
+          echo "hello" > /tmp/t/res/hello.txt
+          cat > /tmp/t/src/main.cpp <<'CPP'
+          #include <romfs/romfs.hpp>
+          int main() { return romfs::get("hello.txt").size() == 6 ? 0 : 1; }
+          CPP
+          cat > /tmp/t/CMakeLists.txt <<'CMAKE'
+          cmake_minimum_required(VERSION 3.16)
+          project(t CXX)
+          set(CMAKE_CXX_STANDARD 23)
+          set(LIBROMFS_PROJECT_NAME t)
+          set(LIBROMFS_RESOURCE_LOCATION ${CMAKE_SOURCE_DIR}/res)
+          set(LIBROMFS_PREBUILT_GENERATOR ${PREBUILT})
+          add_subdirectory(${LIBROMFS_DIR} libromfs)
+          add_executable(t src/main.cpp)
+          target_link_libraries(t PRIVATE ${LIBROMFS_LIBRARY})
+          CMAKE
+      - name: Configure and build for the Switch 2
+        run: |
+          . "$DEVKITPRO/switch2vars.sh"
+          aarch64-none-elf-cmake -S /tmp/t -B /tmp/t/build -DLIBROMFS_DIR="$PWD" -DPREBUILT="$PREBUILT"
+          cmake --build /tmp/t/build
