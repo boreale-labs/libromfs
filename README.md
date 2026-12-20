@@ -39,6 +39,11 @@ Aurore's consoles need:
   refused and the embedded copy is used.
 - **C++23**, like Aurore: `std::span` and `<filesystem>` from the standard library.
 
+**Switch 2** (checked 2026-12-20): the CI's `Switch 2 (libounce)` job cross-compiles a
+project that embeds a resource with [ounce-devkit](https://github.com/ouncebrew/ounce-devkit)'s
+libounce on devkitA64, using the prebuilt host generator. It needs no change to the library.
+Compile only, never run on a console.
+
 Upstream has moved on since (`#embed`, zlib compression, tests). Taking those
 changes is tracked in the Boréale plans; this fork stays on the 2023 base until it
 does.
