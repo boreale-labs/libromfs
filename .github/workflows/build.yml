@@ -127,3 +127,18 @@ jobs:
           . "$DEVKITPRO/switch2vars.sh"
           aarch64-none-elf-cmake -S /tmp/t -B /tmp/t/build -DLIBROMFS_DIR="$PWD" -DPREBUILT="$PREBUILT"
           cmake --build /tmp/t/build
+
+  # The one check to require on aurore: it fails unless every build above passed. A new job
+  # goes into its `needs`. switch2 is left out: it is not required (see its comment).
+  ci-ok:
+    if: always()
+    needs: [ build ]
+    runs-on: ubuntu-slim
+    timeout-minutes: 5
+    steps:
+      - name: Every job passed
+        env:
+          NEEDS: ${{ toJSON(needs) }}
+        run: |
+          jq -r 'to_entries[] | "\(.key): \(.value.result)"' <<<"$NEEDS"
+          jq -e 'length > 0 and all(.[]; .result == "success")' <<<"$NEEDS"
