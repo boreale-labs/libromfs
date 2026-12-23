@@ -81,5 +81,5 @@ here calls an AI service.
 WerWolv and its contributors; this fork keeps their copyright and credits. Part of
 [Boréale](https://boreale.dev/?utm_source=github&utm_medium=readme) with
 [PlayGuard](https://github.com/boreale-labs/PlayGuard),
-[PlayShelf](https://github.com/boreale-labs/PlayShelf) and
+[Pulka](https://github.com/boreale-labs/Pulka) and
 [Aurore](https://github.com/boreale-labs/Aurore).
